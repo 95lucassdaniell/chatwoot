@@ -423,15 +423,16 @@ RSpec.describe ConversationReplyMailer do
       end
     end
 
-    context 'when inbox email address is available' do
-      let(:inbox) { create(:inbox, account: account, email_address: 'noreply@chatwoot.com') }
+    context 'when channel email address is available' do
+      let(:email_channel) { create(:channel_email, account: account, email: 'noreply@chatwoot.com') }
+      let(:inbox) { create(:inbox, account: account, channel: email_channel) }
       let(:conversation) { create(:conversation, assignee: agent, inbox: inbox, account: account) }
       let!(:message) { create(:message, conversation: conversation, account: account) }
       let(:mail) { described_class.reply_with_summary(message.conversation, message.id).deliver_now }
 
-      it 'set reply to email address as inbox email address' do
-        expect(mail.from).to eq([inbox.email_address])
-        expect(mail.reply_to).to eq([inbox.email_address])
+      it 'set reply to email address as channel email address' do
+        expect(mail.from).to eq([email_channel.email])
+        expect(mail.reply_to).to eq([email_channel.email])
       end
     end
 
