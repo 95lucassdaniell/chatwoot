@@ -115,6 +115,10 @@ export default {
     inbox() {
       return this.$store.getters['inboxes/getInbox'](this.inboxId);
     },
+    isAVoiceChannel() {
+      // Use inbox.channel_type to match backend conventions
+      return this.inbox?.channel_type === 'Channel::Voice';
+    },
     typingUsersList() {
       const userList = this.$store.getters[
         'conversationTypingStatus/getUserList'
@@ -521,6 +525,7 @@ export default {
       </div>
       <ReplyBox
         :pop-out-reply-box="isPopOutReplyBox"
+        :is-private-note-only="isAVoiceChannel"
         @update:pop-out-reply-box="isPopOutReplyBox = $event"
       />
     </div>

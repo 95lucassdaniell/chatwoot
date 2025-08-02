@@ -48,13 +48,13 @@ export default {
       return [
         'website',
         'twilio',
+        'voice',
         'api',
         'whatsapp',
         'sms',
         'telegram',
         'line',
         'instagram',
-        'voice',
       ].includes(key);
     },
     isComingSoon() {
