@@ -25,6 +25,10 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
     @document.save!
   rescue Captain::Document::LimitExceededError => e
     render_could_not_create_error(e.message)
+  rescue StandardError => e
+    Rails.logger.error "Document creation error: #{e.message}"
+    Rails.logger.error "Error backtrace: #{e.backtrace.first(5).join("\n")}"
+    render_could_not_create_error('Failed to create document')
   end
 
   def destroy
@@ -43,7 +47,8 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
   end
 
   def set_assistant
-    @assistant = Current.account.captain_assistants.find_by(id: document_params[:assistant_id])
+    assistant_id = params.dig(:document, :assistant_id) || params[:assistant_id]
+    @assistant = Current.account.captain_assistants.find_by(id: assistant_id)
   end
 
   def set_current_page
@@ -55,6 +60,6 @@ class Api::V1::Accounts::Captain::DocumentsController < Api::V1::Accounts::BaseC
   end
 
   def document_params
-    params.require(:document).permit(:name, :external_link, :assistant_id)
+    params.require(:document).permit(:name, :external_link, :assistant_id, :pdf_file)
   end
 end
