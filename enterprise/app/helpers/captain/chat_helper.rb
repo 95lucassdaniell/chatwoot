@@ -1,19 +1,21 @@
 module Captain::ChatHelper
+  include Captain::Loggable
+
   def request_chat_completion
     log_chat_completion_request
 
-    response = @client.chat(
-      parameters: {
-        model: @model,
-        messages: @messages,
-        tools: @tool_registry&.registered_tools || [],
-        response_format: { type: 'json_object' },
-        temperature: @assistant&.config&.[]('temperature').to_f || 1
-      }
-    )
+    tools = @tool_registry&.registered_tools || []
+    temperature = @assistant&.config&.[]('temperature').to_f || 1
+
+    log_captain_request(tools, temperature)
+    start_time = Time.current
+    response = @client.chat(parameters: chat_parameters(tools, temperature))
+    duration_ms = ((Time.current - start_time) * 1000).round
+    log_captain_response(response, duration_ms)
 
     handle_response(response)
   rescue StandardError => e
+    log_captain_error(e)
     Rails.logger.error "#{self.class.name} Assistant: #{@assistant.id}, Error in chat completion: #{e}"
     raise e
   end
@@ -61,6 +63,7 @@ module Captain::ChatHelper
       'assistant_thinking'
     )
     result = @tool_registry.send(function_name, arguments)
+    log_captain_tool_call(function_name, arguments, result)
     persist_message(
       {
         content: I18n.t('captain.copilot.completed_tool_call', function_name: function_name),
@@ -94,8 +97,17 @@ module Captain::ChatHelper
   def log_chat_completion_request
     Rails.logger.info(
       "#{self.class.name} Assistant: #{@assistant.id}, Requesting chat completion
-      for messages #{@messages} with #{@tool_registry&.registered_tools&.length || 0} tools
-      "
+      for messages #{@messages} with #{@tool_registry&.registered_tools&.length || 0} tools"
     )
+  end
+
+  def chat_parameters(tools, temperature)
+    {
+      model: @model,
+      messages: @messages,
+      tools: tools,
+      response_format: { type: 'json_object' },
+      temperature: temperature
+    }
   end
 end
